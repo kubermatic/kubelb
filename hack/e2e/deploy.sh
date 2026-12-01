@@ -108,34 +108,6 @@ verify_kubeconfigs() {
 }
 
 #######################################
-# Wait on background jobs and fail the deploy if any of them did.
-#
-# A bare `wait` returns 0 no matter how its jobs exited, so readiness checks
-# collected that way were reported as passing even when they timed out, and
-# the deploy went on to announce success over a cluster that had nothing
-# running on it.
-#
-# Arguments:
-#   $1 - message to print when a job failed
-#   $@ - pids to wait on
-#######################################
-wait_all_or_die() {
-  local message="$1"
-  shift
-
-  local any_failed=false
-  local pid
-  for pid in "$@"; do
-    wait "${pid}" || any_failed=true
-  done
-
-  if [[ "${any_failed}" == "true" ]]; then
-    echodate "ERROR: ${message}"
-    exit 1
-  fi
-}
-
-#######################################
 # Build images using centralized make targets
 #######################################
 build_images() {

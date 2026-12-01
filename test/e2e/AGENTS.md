@@ -286,8 +286,9 @@ Keep every retry loop's budget **under** its step `timeout`. A loop budgeted
 past its timeout is killed mid-loop, so its failure message and diagnostic
 dumps never run, and a slow-but-converging wait dies early. Put dumps in
 `catch:` — that survives a step timeout, whereas a trailing `kubectl get ...`
-inside the script does not. `make verify-e2e-loop-budgets` enforces this in CI
-(worst-case sleep budget vs the step timeout).
+inside the script does not. `make verify-e2e-loop-budgets` enforces this in CI:
+the loop's sleeps, plus any `kubectl wait` or `rollout status --timeout` it
+blocks on in every iteration, must fit inside the step timeout.
 
 Cleanup `finally` scripts must not block on slow finalization: pass
 `--wait=false` when deleting namespaces and Gateways. Namespace finalization
