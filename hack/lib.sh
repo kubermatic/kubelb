@@ -75,6 +75,29 @@ echodate() {
   echo "[$(date +%Y-%m-%dT%H:%M:%S%:z)]" "$@"
 }
 
+# Wait on background jobs by PID and exit when any of them failed.
+#
+# A bare `wait` returns 0 no matter how its jobs exited, so work collected
+# that way is reported as done even when it failed.
+#
+# usage:
+# wait_all_or_die "message printed when a job failed" "${pids[@]}"
+wait_all_or_die() {
+  local message="$1"
+  shift
+
+  local any_failed=false
+  local pid
+  for pid in "$@"; do
+    wait "${pid}" || any_failed=true
+  done
+
+  if [[ "${any_failed}" == "true" ]]; then
+    echodate "ERROR: ${message}"
+    exit 1
+  fi
+}
+
 nowms() {
   if [[ "${OS}" == "darwin" ]]; then
     # macOS: use perl for millisecond precision (date doesn't support %N)

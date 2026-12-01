@@ -26,14 +26,41 @@ SUMMARY=
 
 echodate "Installing tools..."
 
+# The installs run in parallel and each one is waited for by PID. A bare
+# `wait` returns 0 no matter how its jobs exited, so a failed install only
+# surfaced later as "command not found" in whichever check needed the tool.
+install_names=()
+install_pids=()
+
+# Record the background job that was started just before this call.
+track() {
+  install_names+=("$1")
+  install_pids+=($!)
+}
+
 apt-get update -qq && apt-get install -y -qq yamllint > /dev/null 2>&1 &
+track apt-packages
 curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | DESIRED_VERSION=v4.2.3 bash > /dev/null 2>&1 &
+track helm
 curl -fsSL -o /usr/local/bin/yq https://github.com/mikefarah/yq/releases/download/v4.53.3/yq_linux_amd64 && chmod +x /usr/local/bin/yq &
+track yq
 go install mvdan.cc/sh/v3/cmd/shfmt@v3.13.1 &
+track shfmt
 go install go.xrstf.de/gimps@v0.6.2 &
+track gimps
 go install github.com/kubermatic-labs/boilerplate@v0.3.0 &
+track boilerplate
 go install github.com/frapposelli/wwhrd@v0.4.0 &
-wait
+track wwhrd
+
+failed=()
+for i in "${!install_pids[@]}"; do
+  wait "${install_pids[$i]}" || failed+=("${install_names[$i]}")
+done
+if [[ ${#failed[@]} -gt 0 ]]; then
+  echodate "ERROR: failed to install: ${failed[*]}"
+  exit 1
+fi
 
 echodate "Tools installed."
 

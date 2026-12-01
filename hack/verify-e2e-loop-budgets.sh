@@ -19,10 +19,21 @@
 # message or diagnostics, and slow-but-converging waits die early (this is
 # how backend-transport-switch and the Aug 2026 airgap flakes bit us).
 #
-# Heuristic per script operation (from one `timeout: Ns` line to the next):
-# max(seq 1 N) * max(sleep S) must not exceed the timeout. Command overhead
-# (kubectl, curl --max-time) is deliberately ignored, so equality passes;
-# only loops that cannot finish even with instant commands are flagged.
+# Two heuristics per script operation (from one `timeout: Ns` line to the next):
+#
+# 1. max(seq 1 N) * max(sleep S) must not exceed the timeout. Command overhead
+#    (kubectl, curl --max-time) is deliberately ignored, so equality passes;
+#    only loops that cannot finish even with instant commands are flagged.
+#
+# 2. A `--timeout=T` wait (kubectl wait, kubectl rollout status) inside a
+#    `seq 1 N` loop blocks for the full T on every iteration in which the
+#    condition is not met yet, which in a retry loop is the normal case. So
+#    N * (max sleep in that loop + sum of such waits in that loop) must not
+#    exceed the timeout either. Only waits whose failure keeps the loop going
+#    are counted: used as an `if`/`while`/`until` condition, or followed by
+#    `||`. A wait whose failure ends a `set -e` script runs at most once.
+#    This is how manager-metrics died on 18 Nov 2026: 10 x (30s wait + 3s
+#    sleep) inside a 180s step, killed on attempt 6 without a message.
 
 set -euo pipefail
 
@@ -39,6 +50,31 @@ while IFS= read -r file; do
       }
       n = 0
       s = 0
+      depth = 0
+      errexit = 0
+    }
+    # Close the innermost loop and check heuristic 2 for it.
+    function close_loop(    budget) {
+      if (depth < 1) return
+      if (t > 0 && ln[depth] > 0 && lw[depth] > 0) {
+        budget = ln[depth] * (ls[depth] + lw[depth])
+        if (budget > t) {
+          printf "  line %d: timeout=%ds but loop waits up to %dx(%ds sleep + %ds --timeout)=%ds\n", lstart[depth], t, ln[depth], ls[depth], lw[depth], budget
+        }
+      }
+      depth--
+    }
+    # Join backslash continuations so a command is judged as one line.
+    {
+      if (pending != "") {
+        $0 = pending " " $0
+        pending = ""
+      }
+      if ($0 ~ /\\[ \t]*$/) {
+        sub(/\\[ \t]*$/, "")
+        pending = $0
+        next
+      }
     }
     match($0, /timeout:[ ]*[0-9]+s/) {
       flush()
@@ -48,6 +84,15 @@ while IFS= read -r file; do
       tline = NR
       next
     }
+    /^[ \t]*set -[a-z]*e/ { errexit = 1 }
+    /^[ \t]*(for|while|until)[ \t].*;[ \t]*do[ \t]*$/ {
+      depth++
+      ln[depth] = 0
+      ls[depth] = 0
+      lw[depth] = 0
+      lstart[depth] = NR
+      if (match($0, /seq 1 [0-9]+/)) ln[depth] = substr($0, RSTART + 6, RLENGTH - 6) + 0
+    }
     match($0, /seq 1 [0-9]+/) {
       v = substr($0, RSTART + 6, RLENGTH - 6) + 0
       if (v > n) n = v
@@ -55,7 +100,17 @@ while IFS= read -r file; do
     match($0, /sleep [0-9]+/) {
       v = substr($0, RSTART + 6, RLENGTH - 6) + 0
       if (v > s) s = v
+      if (depth > 0 && v > ls[depth]) ls[depth] = v
     }
+    depth > 0 && match($0, /--timeout[= ][0-9]+[sm]/) {
+      tolerated = !errexit || $0 ~ /^[ \t]*(if|elif|while|until)[ \t]/ || $0 ~ /\|\|/
+      if (tolerated) {
+        v = substr($0, RSTART + 10, RLENGTH - 11) + 0
+        if (substr($0, RSTART + RLENGTH - 1, 1) == "m") v *= 60
+        lw[depth] += v
+      }
+    }
+    /^[ \t]*done[ \t]*$/ || /^[ \t]*done[ \t;|&<>)]/ { close_loop() }
     END { flush() }
   ' "$file")
   if [[ -n "$violations" ]]; then

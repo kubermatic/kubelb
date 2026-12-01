@@ -158,27 +158,35 @@ if [[ "${ccm_changed}" == "true" ]]; then
   docker build -q -t "${CCM_IMAGE}" -f "${ROOT_DIR}/ccm.goreleaser.dockerfile" "${BIN_DIR}/"
 
   echodate "Loading ccm image into tenant clusters..."
+  load_pids=()
   kind load docker-image --name=tenant1 "${CCM_IMAGE}" &
+  load_pids+=($!)
   if [[ "${DEV_MODE}" != "true" ]]; then
     kind load docker-image --name=tenant2 "${CCM_IMAGE}" &
+    load_pids+=($!)
   fi
   if [[ "${ENABLE_STANDALONE}" == "true" ]]; then
     kind load docker-image --name=standalone "${CCM_IMAGE}" &
+    load_pids+=($!)
   fi
-  wait
+  wait_all_or_die "loading the ccm image into the kind clusters failed" "${load_pids[@]}"
 
   echodate "Restarting CCM deployments..."
+  restart_pids=()
   kubectl --kubeconfig="${KUBECONFIGS_DIR}/tenant1.kubeconfig" \
     rollout restart deployment/kubelb-ccm -n kubelb &
+  restart_pids+=($!)
   if [[ "${DEV_MODE}" != "true" ]]; then
     kubectl --kubeconfig="${KUBECONFIGS_DIR}/tenant2.kubeconfig" \
       rollout restart deployment/kubelb-ccm -n kubelb &
+    restart_pids+=($!)
   fi
   if [[ "${ENABLE_STANDALONE}" == "true" ]]; then
     kubectl --kubeconfig="${KUBECONFIGS_DIR}/standalone.kubeconfig" \
       rollout restart deployment/kubelb-ccm -n kubelb &
+    restart_pids+=($!)
   fi
-  wait
+  wait_all_or_die "restarting the CCM deployments failed" "${restart_pids[@]}"
 
   store_hash "ccm" "${ccm_hash}"
   echodate "ccm reloaded"
