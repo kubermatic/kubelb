@@ -58,7 +58,7 @@ import (
 )
 
 const (
-	envoyImage                   = "envoyproxy/envoy:distroless-v1.37.11"
+	envoyImage                   = "envoyproxy/envoy:distroless-v1.38.9"
 	envoyProxyContainerName      = "envoy-proxy"
 	shutdownManagerContainerName = "shutdown-manager"
 	envoyResourcePattern         = "envoy-%s"
