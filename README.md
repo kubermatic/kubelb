@@ -53,7 +53,7 @@ For local development instructions, please refer to [docs/development.md](./docs
 
 ## Release Process
 
-Please refer to the [Release Process documentation](./docs/release-process.md) for instructions on how to cut a release.
+Please refer to the [Release Process documentation](./docs/RELEASE.md) for instructions on how to cut a release.
 
 ## Troubleshooting
 
