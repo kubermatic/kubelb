@@ -228,6 +228,7 @@ spec:
 |----------|---------|-------------------|
 | `gateway/create-http-gateway.yaml` | Create Gateway + wait for IP | `gateway_name` |
 | `gateway/verify-route-crd.yaml` | Assert Route CRD for Gateway | `resource_name`, `kubelb_namespace` |
+| `gateway/verify-route-status.yaml` | Route status in the tenant has one accepted entry per parentRef of the spec, with that parentRef unchanged | `route_kind`, `route_name` |
 
 ### Layer4
 
