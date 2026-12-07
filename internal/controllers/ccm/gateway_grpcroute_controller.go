@@ -25,6 +25,7 @@ import (
 
 	kubelbv1alpha1 "k8c.io/kubelb/api/ce/kubelb.k8c.io/v1alpha1"
 	ccmmetrics "k8c.io/kubelb/internal/metricsutil/ccm"
+	gatewayapihelpers "k8c.io/kubelb/internal/resources/gatewayapi"
 	gatewayhelper "k8c.io/kubelb/internal/resources/gatewayapi/gateway"
 	grpcrouteHelpers "k8c.io/kubelb/internal/resources/gatewayapi/grpcroute"
 
@@ -123,11 +124,7 @@ func (a *grpcRouteAdapter) ApplyRouteStatus(grpcRoute *gwapiv1.GRPCRoute, raw []
 	if err := yaml.UnmarshalStrict(raw, &status); err != nil {
 		return false, fmt.Errorf("failed to unmarshal GRPCRoute status: %w", err)
 	}
-	for i := range status.Parents {
-		for j := range status.Parents[i].Conditions {
-			status.Parents[i].Conditions[j].ObservedGeneration = grpcRoute.Generation
-		}
-	}
+	gatewayapihelpers.ToTenantParentStatuses(status.Parents, grpcRoute.Spec.ParentRefs, grpcRoute.Generation)
 	if reflect.DeepEqual(grpcRoute.Status, status) {
 		return false, nil
 	}
