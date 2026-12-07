@@ -25,6 +25,7 @@ import (
 
 	kubelbv1alpha1 "k8c.io/kubelb/api/ce/kubelb.k8c.io/v1alpha1"
 	ccmmetrics "k8c.io/kubelb/internal/metricsutil/ccm"
+	gatewayapihelpers "k8c.io/kubelb/internal/resources/gatewayapi"
 	gatewayhelper "k8c.io/kubelb/internal/resources/gatewayapi/gateway"
 	httprouteHelpers "k8c.io/kubelb/internal/resources/gatewayapi/httproute"
 
@@ -123,11 +124,7 @@ func (a *httpRouteAdapter) ApplyRouteStatus(httpRoute *gwapiv1.HTTPRoute, raw []
 	if err := yaml.UnmarshalStrict(raw, &status); err != nil {
 		return false, fmt.Errorf("failed to unmarshal HTTPRoute status: %w", err)
 	}
-	for i := range status.Parents {
-		for j := range status.Parents[i].Conditions {
-			status.Parents[i].Conditions[j].ObservedGeneration = httpRoute.Generation
-		}
-	}
+	gatewayapihelpers.ToTenantParentStatuses(status.Parents, httpRoute.Spec.ParentRefs, httpRoute.Generation)
 	if reflect.DeepEqual(httpRoute.Status, status) {
 		return false, nil
 	}
