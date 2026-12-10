@@ -16,7 +16,7 @@
 # Test workload images (http-echo, echoserver-udp) pull on-demand during tests
 images:
   - quay.io/brancz/kube-rbac-proxy:v0.20.1
-  - docker.io/envoyproxy/gateway:v1.8.3
+  - docker.io/envoyproxy/gateway:v1.9.2
   - envoyproxy/envoy:distroless-v1.38.9
   - quay.io/metallb/speaker:v0.16.1
   - quay.io/frrouting/frr:10.4.3
