@@ -4,7 +4,7 @@ dependencies:
   version: 4.15.1
 - name: gateway-helm
   repository: oci://docker.io/envoyproxy
-  version: 1.9.1
+  version: 1.9.2
 - name: cert-manager
   repository: oci://quay.io/jetstack/charts
   version: 1.21.2
@@ -20,5 +20,5 @@ dependencies:
 - name: agentgateway
   repository: oci://cr.agentgateway.dev/charts
   version: 1.4.1
-digest: sha256:62af8639f68b94ef32865597784388fd01f9b51a52a4fc4772482c0bf587ab37
-generated: "2026-10-13T10:35:54.617583+03:00"
+digest: sha256:91163640d960cf4922edabc7984f238ec8b015dc2a164a3c502b589a00d685d2
+generated: "2026-12-10T18:26:38.940452+03:00"
