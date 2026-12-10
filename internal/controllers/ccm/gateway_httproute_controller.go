@@ -29,6 +29,7 @@ import (
 	"k8c.io/kubelb/internal/kubelb"
 	"k8c.io/kubelb/internal/metricsutil"
 	ccmmetrics "k8c.io/kubelb/internal/metricsutil/ccm"
+	gatewayapihelpers "k8c.io/kubelb/internal/resources/gatewayapi"
 	gatewayhelper "k8c.io/kubelb/internal/resources/gatewayapi/gateway"
 	httprouteHelpers "k8c.io/kubelb/internal/resources/gatewayapi/httproute"
 	serviceHelpers "k8c.io/kubelb/internal/resources/service"
@@ -182,12 +183,9 @@ func (r *HTTPRouteReconciler) reconcile(ctx context.Context, log logr.Logger, ht
 				return err
 			}
 			original := httpRoute.DeepCopy()
-			for i := range status.Parents {
-				for j := range status.Parents[i].Conditions {
-					status.Parents[i].Conditions[j].ObservedGeneration = httpRoute.Generation
-				}
-			}
-			httpRoute.Status = status
+			tenantStatus := status.DeepCopy()
+			gatewayapihelpers.ToTenantParentStatuses(tenantStatus.Parents, httpRoute.Spec.ParentRefs, httpRoute.Generation)
+			httpRoute.Status = *tenantStatus
 			if reflect.DeepEqual(original.Status, httpRoute.Status) {
 				return nil
 			}

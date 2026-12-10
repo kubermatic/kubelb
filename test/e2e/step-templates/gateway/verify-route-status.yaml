@@ -1,0 +1,74 @@
+# Copyright 2026 The KubeLB Authors.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Verify Route Status Step Template
+# Verifies the status of a Gateway API route in the tenant cluster: it has one
+# entry per parentRef of the spec, and each entry carries that parentRef
+# unchanged and Accepted=True. The status comes from the management cluster,
+# where the Gateway has another name.
+# Required bindings:
+#   - route_kind: resource with group, for example httproutes.gateway.networking.k8s.io
+#   - route_name: name of the route in namespace default
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: StepTemplate
+metadata:
+  name: verify-route-status
+spec:
+  try:
+    - script:
+        cluster: tenant1
+        timeout: 90s
+        env:
+          - name: ROUTE_KIND
+            value: ($route_kind)
+          - name: ROUTE_NAME
+            value: ($route_name)
+        content: |
+          set -e
+          # A failed kubectl call is one more round, not the end of the loop. The
+          # result is read from the output of jq, because jq 1.6 exits with 0
+          # when it gets no input.
+          # printf, not echo: the echo of sh rewrites the backslashes in the JSON.
+          for i in $(seq 1 30); do
+            ROUTE=$(kubectl get "$ROUTE_KIND" "$ROUTE_NAME" -n default -o json 2>/dev/null || true)
+            MATCH=$(printf '%s\n' "$ROUTE" | jq -r '
+              .spec.parentRefs as $refs
+              | (.status.parents // []) as $parents
+              | ($parents | length) == ($refs | length)
+                and all($refs[]; . as $ref | any($parents[];
+                  .parentRef == $ref
+                  and any(.conditions[]; .type == "Accepted" and .status == "True")))
+            ' 2>/dev/null || true)
+            if [ "$MATCH" = "true" ]; then
+              echo "The status of $ROUTE_NAME names the Gateways of its spec"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "FAILED: the status of $ROUTE_NAME does not match the parentRefs of its spec"
+          exit 1
+        check:
+          ($error == null): true
+  catch:
+    - script:
+        cluster: tenant1
+        timeout: 30s
+        env:
+          - name: ROUTE_KIND
+            value: ($route_kind)
+          - name: ROUTE_NAME
+            value: ($route_name)
+        content: |
+          kubectl get "$ROUTE_KIND" "$ROUTE_NAME" -n default -o json |
+            jq '{parentRefs: .spec.parentRefs, parents: [(.status.parents // [])[] | {parentRef, conditions: [.conditions[] | {type, status}]}]}'
