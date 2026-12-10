@@ -326,6 +326,17 @@ spec:
             check:
               ($error == null): true
 
+    - name: verify-route-status
+      description: The status names the Gateway of the spec, not its copy on the management cluster
+      use:
+        template: ../../../../step-templates/gateway/verify-route-status.yaml
+        with:
+          bindings:
+            - name: route_kind
+              value: httproutes.gateway.networking.k8s.io
+            - name: route_name
+              value: hr-basic
+
     # Step 13: Cleanup
     - name: cleanup
       description: Delete HTTPRoute and verify Route CRD removed

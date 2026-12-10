@@ -29,6 +29,7 @@ import (
 	"k8c.io/kubelb/internal/kubelb"
 	"k8c.io/kubelb/internal/metricsutil"
 	ccmmetrics "k8c.io/kubelb/internal/metricsutil/ccm"
+	gatewayapihelpers "k8c.io/kubelb/internal/resources/gatewayapi"
 	gatewayhelper "k8c.io/kubelb/internal/resources/gatewayapi/gateway"
 	grpcrouteHelpers "k8c.io/kubelb/internal/resources/gatewayapi/grpcroute"
 	serviceHelpers "k8c.io/kubelb/internal/resources/service"
@@ -178,12 +179,9 @@ func (r *GRPCRouteReconciler) reconcile(ctx context.Context, log logr.Logger, gr
 				return err
 			}
 			original := grpcRoute.DeepCopy()
-			for i := range status.Parents {
-				for j := range status.Parents[i].Conditions {
-					status.Parents[i].Conditions[j].ObservedGeneration = grpcRoute.Generation
-				}
-			}
-			grpcRoute.Status = status
+			tenantStatus := status.DeepCopy()
+			gatewayapihelpers.ToTenantParentStatuses(tenantStatus.Parents, grpcRoute.Spec.ParentRefs, grpcRoute.Generation)
+			grpcRoute.Status = *tenantStatus
 			if reflect.DeepEqual(original.Status, grpcRoute.Status) {
 				return nil
 			}
