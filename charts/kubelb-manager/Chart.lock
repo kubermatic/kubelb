@@ -1,6 +1,6 @@
 dependencies:
 - name: kubelb-addons
   repository: oci://quay.io/kubermatic/helm-charts
-  version: v0.5.0
-digest: sha256:a430a9539eb8bfd7dfa3f36ee93f5b9fecb9ba3ab5fbbdc3e0aadba672d8beba
-generated: "2026-08-11T14:12:25.810278+05:00"
+  version: v0.6.0
+digest: sha256:b12371a9c8978fce7192782447418709c927484f3f369a4c3651ada6e257075f
+generated: "2026-12-11T09:52:25.894102+03:00"
