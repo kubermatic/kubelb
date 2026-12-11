@@ -16,33 +16,28 @@
 
 ### Community Edition
 
-
-### Chore
-
-- Update Go version to 1.26.11. ([#660](https://github.com/kubermatic/kubelb/pull/660))
-- Update Go version to 1.26.12. ([#691](https://github.com/kubermatic/kubelb/pull/691))
-
-### Uncategorized
+#### Bug or Regression
 
 - Fix the port allocator handing out ports that the Envoy proxy pod binds itself (19001-19004), which made TCP load balancers on those ports unreachable. Affected ports, and ports outside the managed range after a manual status edit, get a new port on the first start of the upgraded manager, with one short interruption for those ports. ([#683](https://github.com/kubermatic/kubelb/pull/683))
 - Gateway API route status in the tenant cluster now names the Gateway with its namespace, as the route's spec does. ([#693](https://github.com/kubermatic/kubelb/pull/693))
+
+#### Other (Cleanup, Flake, or Chore)
+
 - The `latest` image tags and the "Latest" GitHub release now always point to the highest stable KubeLB version. Release candidates and patch releases of older minors no longer move them. ([#679](https://github.com/kubermatic/kubelb/pull/679))
+- KubeLB is built with Go 1.26.12. ([#660](https://github.com/kubermatic/kubelb/pull/660), [#691](https://github.com/kubermatic/kubelb/pull/691))
 
 ### Enterprise Edition
 
 **Enterprise Edition includes everything from Community Edition and more. The release notes below are for changes specific to just the Enterprise Edition.**
 
-
-### EE Chore
-
-- Update Go version to 1.26.11. (#658)
-- Update Go version to 1.26.12. (#705)
-
-### EE Uncategorized
+#### EE Features
 
 - CCM: new `--image-registry` flag (set automatically from the chart's `global.imageRegistry`) rewrites the mTLS tenant proxy images for air-gapped installs that deploy the CCM without the Helm chart or KKP.
   CCM: `<name>-nodeport` Services created in Direct backend transport mode are now deleted after switching a tenant to MTLS.
   CCM: when `--tenant-proxy-xds-writer-image` is unset, the `TenantProxyReady` condition reports `XDSWriterImageMissing` instead of creating tenant proxy pods that cannot start. (#665)
+
+#### EE Bug or Regression
+
 - Fix Route cleanup so the KubeLB manager only deletes resources it generated for that Route. Route-generated Services now carry the Route as their controller owner reference. (#692)
 - Fix a route staying detached from its Gateway when the Gateway and the route are created at the same time. (#713)
 - Fix the port allocator handing out ports that the Envoy proxy pod binds itself (19001-19004), which made TCP load balancers on those ports unreachable. Affected ports, and ports outside the managed range after a manual status edit, get a new port on the first start of the upgraded manager, with one short interruption for those ports. (#670)
@@ -50,6 +45,10 @@
 - MTLS backend transport: the tenant proxy NetworkPolicy no longer allows the plaintext probe ports 19003/19004 from arbitrary sources. Kubelet probes from the pod's own node are still allowed by the NetworkPolicy API; if your CNI enforces NetworkPolicy on host-originated traffic, add a policy allowing the node to reach those ports. The management client mTLS Secret, including its private key, is no longer copied into tenant namespaces, and existing copies are removed automatically. The mTLS topology docs now include break-glass instructions for compromised credentials. (#666)
 - MTLS tenant proxy pods now drain gracefully on termination, and the management Envoy stops sending traffic to withdrawn tenant-proxy endpoints immediately and to new ones only after their first health check, so tenant proxy rollouts no longer drop requests. (#719)
 - The status of a BackendTrafficPolicy or ClientTrafficPolicy in the tenant cluster now names the Gateway of the tenant cluster as its ancestor instead of the Gateway's copy on the management cluster. (#710)
+
+#### EE Other (Cleanup, Flake, or Chore)
+
+- KubeLB is built with Go 1.26.12. (#658, #705)
 
 ### Release Artifacts
 
