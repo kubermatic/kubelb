@@ -38,7 +38,7 @@ Metrics exposed by the KubeLB Manager component (kubelb-manager).
 | `kubelb_manager_mtls_certificate_rotation_failures_total` | Counter | Total number of mTLS certificate rotation reconcile failures by kind | `tenant`, `kind` |
 | `kubelb_manager_mtls_tenants` | Gauge | Current number of tenants with mTLS PKI provisioned | - |
 | `kubelb_manager_port_allocator_allocated_ports` | Gauge | Current number of allocated ports in the port allocator | - |
-| `kubelb_manager_port_allocator_collisions_healed_total` | Counter | Total number of duplicate port assignments detected and cleared by the port allocator on load | - |
+| `kubelb_manager_port_allocator_collisions_healed_total` | Counter | Total number of port assignments cleared by the port allocator on load because they were duplicated, collided with a static Envoy proxy port or were outside the listener port range | - |
 | `kubelb_manager_port_allocator_endpoints` | Gauge | Current number of endpoints tracked by the port allocator | - |
 | `kubelb_manager_posture_score` | Gauge | Insights posture score between 0 and 1, by tenant and category | `tenant`, `category` |
 | `kubelb_manager_route_reconcile_duration_seconds` | Histogram | Duration of Route reconciliations in seconds | `namespace` |
