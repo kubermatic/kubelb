@@ -14,7 +14,7 @@
 
 # Container images pre-pulled into conversion Kind cluster
 images:
-  - docker.io/envoyproxy/gateway:v1.8.3
+  - docker.io/envoyproxy/gateway:v1.9.2
   - docker.io/envoyproxy/envoy:distroless-v1.38.9
   - quay.io/metallb/speaker:v0.16.1
   - quay.io/frrouting/frr:10.4.3
