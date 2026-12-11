@@ -1,6 +1,6 @@
 +++
 title = "kubelb loadbalancer"
-date = 2026-10-30T00:00:00+00:00
+date = 2026-12-11T00:00:00+00:00
 weight = 30
 +++
 

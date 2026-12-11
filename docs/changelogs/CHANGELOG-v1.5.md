@@ -1,11 +1,199 @@
 # Kubermatic KubeLB v1.5
 
+- [v1.5.2](#v152)
+  - [Community Edition](#community-edition)
+  - [Enterprise Edition](#enterprise-edition)
 - [v1.5.1](#v151)
   - [Community Edition](#community-edition)
   - [Enterprise Edition](#enterprise-edition)
 - [v1.5.0](#v150)
   - [Community Edition](#community-edition)
   - [Enterprise Edition](#enterprise-edition)
+
+## v1.5.2
+
+**GitHub release: [v1.5.2](https://github.com/kubermatic/kubelb/releases/tag/v1.5.2)**
+
+### Community Edition
+
+
+### Chore
+
+- Update Go version to 1.26.11. ([#660](https://github.com/kubermatic/kubelb/pull/660))
+- Update Go version to 1.26.12. ([#691](https://github.com/kubermatic/kubelb/pull/691))
+
+### Uncategorized
+
+- Fix the port allocator handing out ports that the Envoy proxy pod binds itself (19001-19004), which made TCP load balancers on those ports unreachable. Affected ports, and ports outside the managed range after a manual status edit, get a new port on the first start of the upgraded manager, with one short interruption for those ports. ([#683](https://github.com/kubermatic/kubelb/pull/683))
+- Gateway API route status in the tenant cluster now names the Gateway with its namespace, as the route's spec does. ([#693](https://github.com/kubermatic/kubelb/pull/693))
+- The `latest` image tags and the "Latest" GitHub release now always point to the highest stable KubeLB version. Release candidates and patch releases of older minors no longer move them. ([#679](https://github.com/kubermatic/kubelb/pull/679))
+
+### Enterprise Edition
+
+**Enterprise Edition includes everything from Community Edition and more. The release notes below are for changes specific to just the Enterprise Edition.**
+
+
+### EE Chore
+
+- Update Go version to 1.26.11. (#658)
+- Update Go version to 1.26.12. (#705)
+
+### EE Uncategorized
+
+- CCM: new `--image-registry` flag (set automatically from the chart's `global.imageRegistry`) rewrites the mTLS tenant proxy images for air-gapped installs that deploy the CCM without the Helm chart or KKP.
+  CCM: `<name>-nodeport` Services created in Direct backend transport mode are now deleted after switching a tenant to MTLS.
+  CCM: when `--tenant-proxy-xds-writer-image` is unset, the `TenantProxyReady` condition reports `XDSWriterImageMissing` instead of creating tenant proxy pods that cannot start. (#665)
+- Fix Route cleanup so the KubeLB manager only deletes resources it generated for that Route. Route-generated Services now carry the Route as their controller owner reference. (#692)
+- Fix a route staying detached from its Gateway when the Gateway and the route are created at the same time. (#713)
+- Fix the port allocator handing out ports that the Envoy proxy pod binds itself (19001-19004), which made TCP load balancers on those ports unreachable. Affected ports, and ports outside the managed range after a manual status edit, get a new port on the first start of the upgraded manager, with one short interruption for those ports. (#670)
+- Gateway API route status in the tenant cluster now names the Gateway of the route's spec instead of its copy on the management cluster. This fixes kubermatic-installer timing out on its HTTPRoutes when the KKP master is a KubeLB tenant, and Ingress conversion staying `pending` with a Gateway that is not named `kubelb`. (#688)
+- MTLS backend transport: the tenant proxy NetworkPolicy no longer allows the plaintext probe ports 19003/19004 from arbitrary sources. Kubelet probes from the pod's own node are still allowed by the NetworkPolicy API; if your CNI enforces NetworkPolicy on host-originated traffic, add a policy allowing the node to reach those ports. The management client mTLS Secret, including its private key, is no longer copied into tenant namespaces, and existing copies are removed automatically. The mTLS topology docs now include break-glass instructions for compromised credentials. (#666)
+- MTLS tenant proxy pods now drain gracefully on termination, and the management Envoy stops sending traffic to withdrawn tenant-proxy endpoints immediately and to new ones only after their first health check, so tenant proxy rollouts no longer drop requests. (#719)
+- The status of a BackendTrafficPolicy or ClientTrafficPolicy in the tenant cluster now names the Gateway of the tenant cluster as its ancestor instead of the Gateway's copy on the management cluster. (#710)
+
+### Release Artifacts
+
+#### Community Edition
+
+For Community Edition, the release artifacts are available on [GitHub Releases](https://github.com/kubermatic/kubelb/releases/tag/v1.5.2).
+
+#### Enterprise Edition
+
+<details>
+<summary><b>Docker Images</b></summary>
+
+```bash
+# Login to registry
+docker login quay.io -u <username> -p <password>
+
+# kubelb manager
+docker pull quay.io/kubermatic/kubelb-manager-ee:v1.5.2
+
+# ccm
+docker pull quay.io/kubermatic/kubelb-ccm-ee:v1.5.2
+
+# connection-manager
+docker pull quay.io/kubermatic/kubelb-connection-manager-ee:v1.5.2
+```
+
+</details>
+
+<details>
+<summary><b>Helm Charts</b></summary>
+
+```bash
+# kubelb-manager
+helm pull oci://quay.io/kubermatic/helm-charts/kubelb-manager-ee --version v1.5.2
+
+# kubelb-ccm
+helm pull oci://quay.io/kubermatic/helm-charts/kubelb-ccm-ee --version v1.5.2
+
+# kubelb-addons
+helm pull oci://quay.io/kubermatic/helm-charts/kubelb-addons --version v0.5.0
+```
+
+</details>
+
+<details>
+<summary><b>SBOMs</b></summary>
+
+Container image SBOMs are attached as OCI artifacts and attested with cosign.
+
+**Pull SBOM:**
+
+```bash
+# Login to registry
+oras login quay.io -u <username> -p <password>
+
+## kubelb-manager
+SBOM_DIGEST=$(oras discover --format json --artifact-type application/spdx+json \
+  quay.io/kubermatic/kubelb-manager-ee:v1.5.2 | jq -r '.referrers[0].digest')
+oras pull quay.io/kubermatic/kubelb-manager-ee@${SBOM_DIGEST} --output sbom/
+
+## kubelb-ccm
+SBOM_DIGEST=$(oras discover --format json --artifact-type application/spdx+json \
+  quay.io/kubermatic/kubelb-ccm-ee:v1.5.2 | jq -r '.referrers[0].digest')
+oras pull quay.io/kubermatic/kubelb-ccm-ee@${SBOM_DIGEST} --output sbom/
+
+## kubelb-connection-manager
+SBOM_DIGEST=$(oras discover --format json --artifact-type application/spdx+json \
+  quay.io/kubermatic/kubelb-connection-manager-ee:v1.5.2 | jq -r '.referrers[0].digest')
+oras pull quay.io/kubermatic/kubelb-connection-manager-ee@${SBOM_DIGEST} --output sbom/
+```
+
+**Verify SBOM attestation:**
+
+```bash
+cosign verify-attestation quay.io/kubermatic/kubelb-manager-ee:v1.5.2 \
+  --type spdxjson \
+  --certificate-identity-regexp="^https://github.com/kubermatic/kubelb-ee/.github/workflows/release.yml@refs/tags/v.*" \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com
+
+cosign verify-attestation quay.io/kubermatic/kubelb-ccm-ee:v1.5.2 \
+  --type spdxjson \
+  --certificate-identity-regexp="^https://github.com/kubermatic/kubelb-ee/.github/workflows/release.yml@refs/tags/v.*" \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com
+
+cosign verify-attestation quay.io/kubermatic/kubelb-connection-manager-ee:v1.5.2 \
+  --type spdxjson \
+  --certificate-identity-regexp="^https://github.com/kubermatic/kubelb-ee/.github/workflows/release.yml@refs/tags/v.*" \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com
+```
+
+</details>
+
+<details>
+<summary><b>Verify Signatures</b></summary>
+
+**Docker images:**
+
+```bash
+cosign verify quay.io/kubermatic/kubelb-manager-ee:v1.5.2 \
+  --certificate-identity-regexp="^https://github.com/kubermatic/kubelb-ee/.github/workflows/release.yml@refs/tags/v.*" \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com
+
+cosign verify quay.io/kubermatic/kubelb-ccm-ee:v1.5.2 \
+  --certificate-identity-regexp="^https://github.com/kubermatic/kubelb-ee/.github/workflows/release.yml@refs/tags/v.*" \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com
+
+cosign verify quay.io/kubermatic/kubelb-connection-manager-ee:v1.5.2 \
+  --certificate-identity-regexp="^https://github.com/kubermatic/kubelb-ee/.github/workflows/release.yml@refs/tags/v.*" \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com
+```
+
+**Helm charts:**
+
+```bash
+cosign verify quay.io/kubermatic/helm-charts/kubelb-manager-ee:v1.5.2 \
+  --certificate-identity-regexp="^https://github.com/kubermatic/kubelb-ee/.github/workflows/release.yml@refs/tags/v.*" \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com
+
+cosign verify quay.io/kubermatic/helm-charts/kubelb-ccm-ee:v1.5.2 \
+  --certificate-identity-regexp="^https://github.com/kubermatic/kubelb-ee/.github/workflows/release.yml@refs/tags/v.*" \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com
+
+cosign verify quay.io/kubermatic/helm-charts/kubelb-addons:v0.5.0 \
+  --certificate-identity-regexp="^https://github.com/kubermatic/kubelb/.github/workflows/release.yml@refs/tags/addons-v.*" \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com
+```
+
+**Release checksums (requires repository access):**
+
+```bash
+cosign verify-blob --bundle checksums.txt.sigstore.json checksums.txt \
+  --certificate-identity-regexp="^https://github.com/kubermatic/kubelb-ee/.github/workflows/release.yml@refs/tags/v.*" \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com
+```
+
+</details>
+
+<details>
+<summary><b>Tools</b></summary>
+
+- [Cosign](https://github.com/sigstore/cosign) - Container signing
+- [ORAS](https://oras.land) - OCI Registry As Storage
+
+</details>
 
 ## v1.5.1
 
